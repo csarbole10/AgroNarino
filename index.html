@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agro Nariño | Suite de Inteligencia Agrícola</title>
+    
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Icons & Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- SQL.js (SQLite WebAssembly) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+    
+    <style>
+        :root { --primary: #15803d; --primary-dark: #166534; --accent: #facc15; --master: #7e22ce; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #fcfdfc; }
+        
+        /* Estilos del Diseño Original y Nuevo Fondo */
+        .bg-agro-gradient { background: linear-gradient(135deg, #15803d 0%, #166534 100%); }
+        .glass-nav { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(0,0,0,0.05); }
+        
+        /* Nuevo Fondo de Paisaje de Nariño */
+        .hero-landscape {
+            background-image: linear-gradient(rgba(21, 128, 61, 0.8), rgba(22, 101, 52, 0.9)), url('https://www.elkinvallejo.com/wp-content/uploads/2019/07/paisajes-de-narino-colombia-4.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed; /* Efecto Parallax */
+        }
+        
+        /* Contenedor del Prototipo */
+        .phone-frame { 
+            width: 360px; 
+            height: 740px; 
+            background: #000; 
+            border-radius: 48px; 
+            padding: 12px; 
+            box-shadow: 0 50px 100px -20px rgba(0,0,0,0.3);
+            position: relative;
+            border: 4px solid #1e293b;
+        }
+        .phone-screen { 
+            width: 100%; 
+            height: 100%; 
+            background: #f3f4f6; 
+            border-radius: 36px; 
+            overflow: hidden; 
+            position: relative;
+        }
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 25px;
+            background: #000;
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+            z-index: 50;
+        }
+
+        /* Animaciones */
+        .animate-fade { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- COMPONENTE DEL PROTOTIPO APP (HACKATON.HTML EXACTO) ---
+        const AppPrototype = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [alertsEnabled, setAlertsEnabled] = useState(false);
+            
+            const renderMobileContent = () => {
+                switch(activeTab) {
+                    case 'home': return (
+                        <div className="p-4 space-y-4">
+                            <div className="bg-green-600 rounded-2xl p-4 text-white shadow-lg">
+                                <p className="text-[10px] uppercase font-bold opacity-70">Pasto, Nariño</p>
+                                <h4 className="text-3xl font-black">14°C</h4>
+                                <p className="text-[10px]">Humedad: 82%</p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[{i:'fa-snowflake', t:'Heladas'}, {i:'fa-cloud-sun', t:'Clima'}, {i:'fa-seedling', t:'Mi Parcela'}, {i:'fa-qrcode', t:'Pagos'}].map(item => (
+                                    <div key={item.t} onClick={() => setActiveTab('home')} className="bg-white p-4 rounded-xl border border-gray-100 flex flex-col items-center gap-2 shadow-sm active:scale-95 transition">
+                                        <i className={`fa-solid ${item.i} text-green-600 text-xl`}></i>
+                                        <span className="text-[10px] font-bold text-gray-600 uppercase">{item.t}</span>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="bg-red-50 p-4 rounded-2xl border border-red-100 flex items-center gap-3">
+                                <i className="fa-solid fa-triangle-exclamation text-red-500 animate-pulse"></i>
+                                <div>
+                                    <p className="text-[10px] font-bold text-red-700 uppercase">Riesgo de Helada</p>
+                                    <p className="text-[9px] text-red-600 font-medium">Baja de temperatura en 48h.</p>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                    case 'chat': return (
+                        <div className="flex flex-col h-full bg-gray-50">
+                            <div className="flex-1 p-4 space-y-4">
+                                <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm text-[11px] border border-gray-100">
+                                    ¡Quiubo mijo! Soy el <strong>Taita Labriego</strong>. ¿En qué le ayudo hoy?
+                                </div>
+                            </div>
+                            <div className="p-3 bg-white border-t flex gap-2">
+                                <div className="flex-1 bg-gray-100 rounded-full px-4 py-2 text-[10px] text-gray-400">Escríbale al Taita...</div>
+                                <div className="w-8 h-8 bg-green-700 rounded-full flex items-center justify-center text-white text-xs"><i className="fa-solid fa-paper-plane"></i></div>
+                            </div>
+                        </div>
+                    );
+                    default: return <div className="p-10 text-center text-[10px] text-gray-400 font-bold uppercase">Módulo en construcción</div>;
+                }
+            };
+
+            return (
+                <div className="phone-screen flex flex-col hide-scrollbar">
+                    <div className="bg-green-700 text-white p-4 pt-8 flex justify-between items-center shadow-md">
+                        <i className="fa-solid fa-bars text-sm cursor-pointer" onClick={() => setIsMenuOpen(!isMenuOpen)}></i>
+                        <span className="text-[10px] font-black tracking-widest uppercase">Agro Nariño</span>
+                        <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center text-[10px]">🧑‍🌾</div>
+                    </div>
+                    <div className="bg-green-800 text-white/70 px-4 py-1.5 flex justify-between items-center text-[8px] font-bold uppercase tracking-wider">
+                        <div className="flex items-center gap-1"><i className="fa-solid fa-location-dot"></i> Pasto</div>
+                        <div className="flex items-center gap-3">
+                            <i className={`fa-solid fa-bell ${alertsEnabled ? 'text-yellow-400' : ''}`} onClick={() => setAlertsEnabled(!alertsEnabled)}></i>
+                            <i className="fa-solid fa-signal"></i>
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto bg-gray-50 hide-scrollbar relative">
+                        {renderMobileContent()}
+                        {activeTab !== 'chat' && (
+                            <div onClick={() => setActiveTab('chat')} className="absolute bottom-4 right-4 w-12 h-12 bg-green-600 rounded-full shadow-lg flex items-center justify-center text-white cursor-pointer active:scale-90 transition">
+                                <i className="fa-solid fa-comment-dots text-xl"></i>
+                            </div>
+                        )}
+                    </div>
+                    <div className="bg-white border-t h-16 flex justify-around items-center px-4">
+                        <div onClick={() => setActiveTab('home')} className={`flex flex-col items-center gap-1 ${activeTab === 'home' ? 'text-green-700' : 'text-gray-400'}`}>
+                            <i className="fa-solid fa-house text-lg"></i>
+                            <span className="text-[8px] font-bold uppercase">Inicio</span>
+                        </div>
+                        <div onClick={() => setActiveTab('parcela')} className="flex flex-col items-center gap-1 text-gray-400">
+                            <i className="fa-solid fa-seedling text-lg"></i>
+                            <span className="text-[8px] font-bold uppercase">Mi Parcela</span>
+                        </div>
+                        <div onClick={() => setActiveTab('soporte')} className="flex flex-col items-center gap-1 text-gray-400">
+                            <i className="fa-solid fa-shield-halved text-lg"></i>
+                            <span className="text-[8px] font-bold uppercase">Soporte</span>
+                        </div>
+                    </div>
+                    {isMenuOpen && (
+                        <div className="absolute inset-0 bg-black/50 z-[60]" onClick={() => setIsMenuOpen(false)}>
+                            <div className="bg-white w-2/3 h-full p-6 animate-fade shadow-2xl">
+                                <h2 className="font-black text-green-800 text-lg mb-8">MENÚ</h2>
+                                <div className="space-y-4">
+                                    <p className="text-xs font-bold text-gray-600 uppercase border-b pb-2">Opciones</p>
+                                    <div className="text-sm font-bold text-gray-500">Mi Cultivo</div>
+                                    <div className="text-sm font-bold text-gray-500">Alertas</div>
+                                    <div className="text-sm font-bold text-gray-500">Cerrar Sesión</div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- APLICACIÓN PRINCIPAL (WEB PROFESIONAL) ---
+        function App() {
+            const [view, setView] = useState('landing');
+            const [isLogged, setIsLogged] = useState(false);
+            const [userRole, setUserRole] = useState(null); 
+            const [showLogin, setShowLogin] = useState(false);
+            const [pendingView, setPendingView] = useState(null);
+            const [activeChat, setActiveChat] = useState([]);
+            const [isScanning, setIsScanning] = useState(false);
+            const [toast, setToast] = useState(null);
+
+            useEffect(() => {
+                setActiveChat([{ role: 'taita', text: '¡Hola mijo! Soy el Taita Labriego. ¿Cómo va esa cosecha? Si tiene una foto de una matica enferma, súbala que yo le digo qué tiene.' }]);
+            }, []);
+
+            const showNotify = (m) => { setToast(m); setTimeout(() => setToast(null), 3000); };
+
+            const navigate = (v) => {
+                if (['dashboard', 'financials'].includes(v) && !isLogged) {
+                    setPendingView(v);
+                    setShowLogin(true);
+                } else {
+                    setView(v);
+                    window.scrollTo(0,0);
+                }
+            };
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                const u = e.target.u.value;
+                const p = e.target.p.value;
+                if ((u === 'csarbole' && p === '870107Mari@') || (u === 'agrosavia' && p === '870107')) {
+                    setIsLogged(true);
+                    setUserRole(u === 'csarbole' ? 'master' : 'admin');
+                    setShowLogin(false);
+                    showNotify(`Bienvenido, ${u}`);
+                    if (pendingView) { setView(pendingView); setPendingView(null); }
+                } else {
+                    showNotify("Credenciales inválidas");
+                }
+            };
+
+            const TaitaChat = () => {
+                const ask = (txt) => {
+                    const next = [...activeChat, { role: 'user', text: txt }];
+                    setActiveChat(next);
+                    setTimeout(() => {
+                        let resp = "No le entendí mijo. ¿Me pregunta de las heladas?";
+                        if(txt.toLowerCase().includes('helada')) resp = "¡Cuidado! Para las heladas mijo, aplique TriEstimul (Agrosavia). Eso le salva la papa.";
+                        setActiveChat([...next, { role: 'taita', text: resp }]);
+                    }, 1000);
+                };
+
+                const simulateScan = () => {
+                    setIsScanning(true);
+                    setTimeout(() => {
+                        setIsScanning(false);
+                        setActiveChat([...activeChat, 
+                            { role: 'user', type: 'img', text: 'Analizando foto...' },
+                            { role: 'taita', text: 'Mijo, esa matica tiene deficiencia de nitrógeno y un principio de hongo por el frío. Aplique Fitobolic® lo antes posible.' }
+                        ]);
+                    }, 3000);
+                };
+
+                return (
+                    <div className="max-w-5xl mx-auto p-10 h-[calc(100vh-100px)] flex gap-10 animate-fade">
+                        <div className="flex-1 bg-white rounded-[3rem] shadow-xl border border-gray-100 flex flex-col overflow-hidden">
+                            <div className="bg-agro-gradient p-8 text-white flex justify-between items-center">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-xl">👴🏽</div>
+                                    <div><h3 className="font-black text-xl">Taita Labriego AI</h3><p className="text-[10px] font-bold uppercase opacity-70 tracking-widest">Asesoría Rural Inteligente</p></div>
+                                </div>
+                            </div>
+                            <div className="flex-1 p-8 overflow-y-auto space-y-6 hide-scrollbar">
+                                {activeChat.map((m, i) => (
+                                    <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                        <div className={`max-w-[75%] p-5 rounded-[2rem] text-sm font-medium ${m.role === 'user' ? 'bg-green-700 text-white rounded-tr-none' : 'bg-gray-100 text-gray-800 rounded-tl-none'}`}>
+                                            {m.type === 'img' && <div className="bg-gray-200 h-32 rounded-xl mb-3 flex items-center justify-center"><i className="fa-solid fa-image text-gray-400"></i></div>}
+                                            {m.text}
+                                        </div>
+                                    </div>
+                                ))}
+                                {isScanning && <div className="text-xs font-bold text-green-600 animate-pulse"><i className="fa-solid fa-microscope mr-2"></i> El Taita está examinando la matica...</div>}
+                            </div>
+                            <div className="p-8 bg-gray-50 border-t flex gap-4">
+                                <button onClick={simulateScan} className="w-14 h-14 bg-white border border-gray-200 rounded-2xl text-gray-400 hover:text-green-700 transition"><i className="fa-solid fa-camera"></i></button>
+                                <input 
+                                    onKeyDown={e => { if(e.key==='Enter') { ask(e.target.value); e.target.value=''; } }}
+                                    className="flex-1 bg-white border border-gray-200 rounded-2xl px-6 outline-none focus:ring-2 focus:ring-green-600 shadow-sm"
+                                    placeholder="Dígame mijo, ¿qué le pasa a su cosecha?"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const Navbar = () => (
+                <nav className="glass-nav sticky top-0 z-[100] w-full px-10 py-5 flex justify-between items-center">
+                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('landing')}>
+                        <div className="bg-green-700 w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg"><i className="fa-solid fa-leaf"></i></div>
+                        <span className="font-black text-xl text-green-900 tracking-tighter">AGRO NARIÑO</span>
+                    </div>
+                    <div className="hidden lg:flex gap-10 font-bold text-sm text-gray-500">
+                        <span onClick={() => navigate('landing')} className={`cursor-pointer hover:text-green-700 transition ${view === 'landing' ? 'text-green-700' : ''}`}>Inicio</span>
+                        <span onClick={() => navigate('taita')} className={`cursor-pointer hover:text-green-700 transition ${view === 'taita' ? 'text-green-700' : ''}`}>Taita AI</span>
+                        <span onClick={() => navigate('prototype')} className={`cursor-pointer hover:text-green-700 transition ${view === 'prototype' ? 'text-green-700' : ''}`}>Prototipo App</span>
+                        <span onClick={() => navigate('dashboard')} className={`cursor-pointer hover:text-green-700 transition flex items-center gap-2 ${view === 'dashboard' ? 'text-green-700' : ''}`}>Dashboard B2B {!isLogged && <i className="fa-solid fa-lock text-[10px]"></i>}</span>
+                    </div>
+                    <div>
+                        {isLogged ? (
+                            <div className="flex items-center gap-4">
+                                <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase ${userRole === 'master' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>{userRole}</span>
+                                <button onClick={() => { setIsLogged(false); navigate('landing'); }} className="text-xs font-bold text-red-600">Salir</button>
+                            </div>
+                        ) : (
+                            <button onClick={() => setShowLogin(true)} className="bg-green-700 text-white px-8 py-3 rounded-full font-bold shadow-xl hover:bg-green-800 transition active:scale-95">Login Admin</button>
+                        )}
+                    </div>
+                </nav>
+            );
+
+            // --- VISTAS PRINCIPALES ---
+
+            const LandingView = () => (
+                <div className="animate-fade">
+                    <header className="hero-landscape py-32 px-10 grid lg:grid-cols-2 gap-20 items-center max-w-7xl mx-auto text-white relative">
+                        <div className="space-y-8 relative z-10">
+                            <span className="bg-white text-green-700 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase shadow-lg">Sistema de Alerta Temprana SAT</span>
+                            <h1 className="text-6xl lg:text-8xl font-black leading-[0.9] tracking-tighter drop-shadow-2xl">
+                                Protegiendo la <span className="text-yellow-400">Tierra</span> del Sur.
+                            </h1>
+                            <p className="text-xl text-green-50 font-medium leading-relaxed max-w-xl drop-shadow-md">
+                                Plataforma de inteligencia agrícola diseñada para mitigar el impacto de las heladas en Nariño mediante Big Data y Empatía Rural.
+                            </p>
+                            <div className="flex gap-4 pt-4">
+                                <button onClick={() => navigate('taita')} className="bg-white text-green-900 px-10 py-5 rounded-2xl font-black shadow-2xl hover:bg-yellow-400 transition active:scale-95">Empezar ahora</button>
+                                <button onClick={() => navigate('prototype')} className="border-2 border-white/30 px-10 py-5 rounded-2xl font-black hover:bg-white/10 transition backdrop-blur-md">Ver Prototipo</button>
+                            </div>
+                        </div>
+                        <div className="relative flex justify-center z-10 lg:translate-x-10">
+                            <div className="bg-white/10 backdrop-blur-md p-1 rounded-[3rem] shadow-2xl rotate-3 border border-white/20">
+                                <div className="bg-white/90 p-8 rounded-[2.8rem] space-y-6 text-gray-900">
+                                    <h3 className="font-black text-2xl flex items-center gap-3"><i className="fa-solid fa-tower-broadcast text-green-600"></i> Monitor Real-Time</h3>
+                                    <div className="space-y-3">
+                                        {['Catambuco: 3°C', 'Ipiales: -1°C', 'Túquerres: 0°C'].map(m => (
+                                            <div key={m} className="p-4 bg-gray-50 rounded-2xl flex justify-between font-bold text-sm shadow-sm border border-gray-100">
+                                                <span>{m.split(':')[0]}</span>
+                                                <span className={`px-3 py-1 rounded-full text-xs ${m.includes('-') ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'}`}>{m.split(':')[1]}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <section className="py-20 bg-gray-50 border-y border-gray-100 relative z-20 shadow-xl">
+                        <div className="max-w-7xl mx-auto px-10">
+                            <p className="text-center text-[10px] font-black text-gray-400 uppercase tracking-[0.4em] mb-12">Aliados Estratégicos</p>
+                            <div className="flex flex-wrap justify-center items-center gap-16 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition duration-500 cursor-pointer">
+                                <span className="text-3xl font-black tracking-tight">AGROSAVIA</span>
+                                <span className="text-3xl font-black tracking-tight">UNGRD</span>
+                                <span className="text-3xl font-black tracking-tight">YARA</span>
+                                <span className="text-3xl font-black tracking-tight">SENA</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="py-32 max-w-7xl mx-auto px-10 grid md:grid-cols-3 gap-10 relative z-20">
+                        <div className="bg-white p-12 rounded-[3rem] border border-gray-100 hover:shadow-xl transition group">
+                            <div className="w-14 h-14 bg-green-100 text-green-700 rounded-2xl flex items-center justify-center text-2xl mb-8 group-hover:scale-110 transition"><i className="fa-solid fa-microchip"></i></div>
+                            <h3 className="text-2xl font-black mb-4 text-gray-900">Big Data</h3>
+                            <p className="text-gray-500 font-medium leading-relaxed">Mapas de calor y analítica predictiva de mercado para empresas B2B.</p>
+                        </div>
+                        <div className="bg-white p-12 rounded-[3rem] border border-gray-100 hover:shadow-xl transition group">
+                            <div className="w-14 h-14 bg-purple-100 text-purple-700 rounded-2xl flex items-center justify-center text-2xl mb-8 group-hover:scale-110 transition"><i className="fa-solid fa-comments"></i></div>
+                            <h3 className="text-2xl font-black mb-4 text-gray-900">Taita AI</h3>
+                            <p className="text-gray-500 font-medium leading-relaxed">Asistencia experta para el campesino con lenguaje local y visión artificial.</p>
+                        </div>
+                        <div className="bg-white p-12 rounded-[3rem] border border-gray-100 hover:shadow-xl transition group">
+                            <div className="w-14 h-14 bg-yellow-100 text-yellow-700 rounded-2xl flex items-center justify-center text-2xl mb-8 group-hover:scale-110 transition"><i className="fa-solid fa-shield-halved"></i></div>
+                            <h3 className="text-2xl font-black mb-4 text-gray-900">Resiliencia</h3>
+                            <p className="text-gray-500 font-medium leading-relaxed">Reducción masiva de pérdidas económicas por desastres climáticos.</p>
+                        </div>
+                    </section>
+                </div>
+            );
+
+            const FinancialsView = () => (
+                <div className="max-w-7xl mx-auto p-10 animate-fade space-y-10">
+                    <header className="flex justify-between items-end">
+                        <div>
+                            <h1 className="text-4xl font-black">Viabilidad Maestro</h1>
+                            <p className="text-gray-500 font-bold">Resumen de Proyección Financiera Agro Nariño</p>
+                        </div>
+                        <div className="bg-purple-100 text-purple-700 px-6 py-2 rounded-2xl font-black text-sm uppercase tracking-widest">Confidencial</div>
+                    </header>
+                    <div className="grid grid-cols-3 gap-8">
+                        <div className="bg-white p-10 rounded-[3rem] shadow-sm border border-gray-100">
+                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Ingresos Año 2</p>
+                            <h2 className="text-5xl font-black text-gray-900">$435M</h2>
+                            <p className="text-xs text-green-600 font-bold mt-2">B2G + B2B Corporativo</p>
+                        </div>
+                        <div className="bg-white p-10 rounded-[3rem] shadow-sm border border-gray-100">
+                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Inversión Semilla</p>
+                            <h2 className="text-5xl font-black text-blue-700">$25M</h2>
+                            <p className="text-xs text-gray-500 font-bold mt-2">SENA / Agrosavia Pilot</p>
+                        </div>
+                        <div className="bg-agro-gradient p-10 rounded-[3rem] shadow-xl text-white">
+                            <p className="text-[10px] font-black uppercase tracking-widest mb-2 opacity-70">Ganancia Neta EBITDA</p>
+                            <h2 className="text-5xl font-black">$364M</h2>
+                            <p className="text-xs font-bold mt-2">Rentabilidad proyectada</p>
+                        </div>
+                    </div>
+                    <div className="bg-white p-10 rounded-[3rem] shadow-sm border border-gray-100">
+                        <h3 className="font-black text-2xl mb-6">Infraestructura Tecnológica (GCP)</h3>
+                        <div className="grid grid-cols-2 gap-10">
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-4"><i className="fa-solid fa-cloud text-blue-500"></i> <span className="font-bold text-sm">Google Cloud Run (Node.js)</span></div>
+                                <div className="flex items-center gap-4"><i className="fa-solid fa-database text-orange-500"></i> <span className="font-bold text-sm">Firestore Real-time DB</span></div>
+                                <div className="flex items-center gap-4"><i className="fa-solid fa-bolt text-yellow-500"></i> <span className="font-bold text-sm">Firebase Cloud Messaging</span></div>
+                            </div>
+                            <div className="bg-gray-50 p-6 rounded-2xl text-xs font-medium leading-relaxed text-gray-500">
+                                La arquitectura está diseñada para escala elástica. El costo operativo se mantiene en $0 durante el piloto gracias al Free Tier de GCP, escalando a $2M/mes solo cuando se alcancen los 5,000 usuarios activos.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen">
+                    <Navbar />
+                    
+                    <main>
+                        {view === 'landing' && <LandingView />}
+                        {view === 'taita' && <TaitaChat />}
+                        {view === 'prototype' && (
+                            <div className="py-20 flex flex-col items-center animate-fade">
+                                <div className="mb-10 text-center">
+                                    <h2 className="text-4xl font-black mb-2 tracking-tighter">Prototipo Interactivo</h2>
+                                    <p className="text-gray-500 font-medium italic">Ejecutando la lógica exacta de hackaton.html</p>
+                                </div>
+                                <div className="phone-frame">
+                                    <div className="phone-notch"></div>
+                                    <AppPrototype />
+                                </div>
+                            </div>
+                        )}
+                        {view === 'dashboard' && (
+                            <div className="p-20 text-center animate-fade">
+                                <div className="max-w-xl mx-auto space-y-6">
+                                    <div className="w-20 h-20 bg-blue-100 text-blue-600 rounded-3xl mx-auto flex items-center justify-center text-3xl"><i className="fa-solid fa-chart-pie"></i></div>
+                                    <h2 className="text-4xl font-black">Inteligencia de Mercado B2B</h2>
+                                    <p className="text-gray-500 font-medium">Este panel carga los mapas de calor y analítica de Agrosavia y aliados comerciales.</p>
+                                    <button onClick={() => navigate('financials')} className="bg-purple-700 text-white px-8 py-3 rounded-xl font-bold">Ver Datos Maestro</button>
+                                </div>
+                            </div>
+                        )}
+                        {view === 'financials' && <FinancialsView />}
+                    </main>
+
+                    {showLogin && (
+                        <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
+                            <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => {setShowLogin(false); setPendingView(null);}}></div>
+                            <div className="bg-white w-full max-w-md rounded-[3rem] shadow-2xl relative overflow-hidden animate-fade">
+                                <div className="bg-agro-gradient p-10 text-white text-center">
+                                    <h2 className="text-2xl font-black">Acceso Profesional</h2>
+                                    <p className="text-[10px] uppercase font-bold tracking-widest mt-2 opacity-70">Empresas & Gobierno</p>
+                                </div>
+                                <form onSubmit={handleLogin} className="p-10 space-y-6">
+                                    <input name="u" required type="text" placeholder="Usuario" className="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm font-bold outline-none focus:ring-2 focus:ring-green-500 text-gray-800" />
+                                    <input name="p" required type="password" placeholder="Contraseña" className="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-sm font-bold outline-none focus:ring-2 focus:ring-green-500 text-gray-800" />
+                                    <button type="submit" className="w-full bg-green-700 text-white font-black py-5 rounded-xl shadow-lg hover:bg-green-800 transition active:scale-95">Ingresar al Panel</button>
+                                    <p className="text-center text-[9px] font-bold text-gray-400">MAESTRO: csarbole / 870107Mari@</p>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {toast && (
+                        <div className="fixed bottom-10 right-10 z-[200] bg-gray-900 text-white px-8 py-5 rounded-2xl shadow-2xl flex items-center gap-4 animate-fade border-l-4 border-green-500">
+                            <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                            <span className="font-bold text-sm tracking-tight">{toast}</span>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
